@@ -1,0 +1,5 @@
+build/
+settings.xml
+gradle.properties
+private.gpg
+.gradle/
