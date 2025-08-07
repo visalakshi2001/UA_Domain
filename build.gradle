@@ -3,13 +3,15 @@
  */
 ext.title = 'UA Domain'
 description = 'This is a collection of domain ontologies developed by the University of Arizona'
-group = 'com.uaontologies'
+// group = 'com.uaontologies'
+group = 'io.github.visalakshi2001'
 version = '1.0.0'
 
 /* 
  * The Gradle plugins 
  */
 apply plugin: 'maven-publish'
+apply from: "${rootDir}/maven-deployment.gradle"
 
 /* 
  * The Gradle task dependencies 
@@ -18,6 +20,7 @@ buildscript {
 	repositories {
 		mavenLocal()
 		mavenCentral()
+        gradlePluginPortal()
 	}
 	dependencies {
         classpath 'io.opencaesar.owl:owl-fuseki-gradle:+'
@@ -26,6 +29,7 @@ buildscript {
         classpath 'io.opencaesar.owl:owl-reason-gradle:+'
         classpath 'io.opencaesar.oml:oml-merge-gradle:+'
         classpath 'io.opencaesar.adapters:oml2owl-gradle:+'
+        classpath "io.github.gradle-nexus.publish-plugin:io.github.gradle-nexus.publish-plugin.gradle.plugin:2.0.0"
 	}
 }
 
@@ -69,9 +73,11 @@ ext {
  */
 dependencies {
     oml "io.opencaesar.ontologies:core-vocabularies:$coreVersion"
-    //oml "io.opencaesar.ontologies:imce-vocabularies:$imceVersion"
-    oml "com.uaontologies:UA_Foundation:$UAFoundationVersion"
-    oml "com.uaontologies:UA_Core:$UACoreVersion"
+    // //oml "io.opencaesar.ontologies:imce-vocabularies:$imceVersion"
+    // oml "com.uaontologies:UA_Foundation:$UAFoundationVersion"
+    // oml "com.uaontologies:UA_Core:$UACoreVersion"
+    oml "io.github.visalakshi2001:UA_Foundation:$UAFoundationVersion"
+    oml "io.github.visalakshi2001:UA_Core:$UACoreVersion"
 }
 
 /*
@@ -152,15 +158,22 @@ task owlQuery(type:io.opencaesar.owl.query.OwlQueryTask, group:"oml", dependsOn:
 /*
  * A task to build the project, which executes several tasks together
  */
-task build(group: "oml") {
-    dependsOn owlReason
+// task build(group: "oml") {
+//     dependsOn owlReason
+// }
+tasks.named('build') {  // rewrite the build task, because it overrides the new                
+   // plugin 'signing'
+    dependsOn omlToOwl
 }
 
 /*
  * A task to delete the build artifacts
  */
-task clean(type: Delete, group: "oml") {
-	delete 'build'
+// task clean(type: Delete, group: "oml") {
+// 	delete 'build'
+// }
+tasks.named('clean') {
+    delete 'build'
 }
 
 /*
@@ -169,10 +182,13 @@ task clean(type: Delete, group: "oml") {
 task omlZip(type: Zip, group:"oml") {
     from file('src/oml')
     include "**/*.oml"
+    include "catalog.xml"
     destinationDirectory = file('build/libs')
     archiveBaseName = project.name
     archiveVersion = project.version
 }
+
+publishing.publications.maven.artifact omlZip
 
 /*
  * Integration with the Eclipse IDE
